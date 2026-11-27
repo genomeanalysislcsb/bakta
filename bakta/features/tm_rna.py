@@ -1,5 +1,6 @@
 import concurrent.futures
 import logging
+import re
 import subprocess as sp
 
 from collections import OrderedDict
@@ -72,6 +73,8 @@ def predict_tm_rnas(genome: dict, chunk_paths: Path):
         for chunk_txt_output_path in chunk_txt_output_paths:
             with chunk_txt_output_path.open() as infile:
                 lines = infile.readlines()
+                if not lines:  # empty chunk (fewer contigs than chunks)
+                    continue
                 final_line_list.append(lines[-1].split('\t')[-1])  # Append the final line
                 outfile.writelines(lines[:-1])  # Write all but the final line
 
@@ -81,11 +84,18 @@ def predict_tm_rnas(genome: dict, chunk_paths: Path):
     tmrna_genes = 0
     no_hit_sequences = 0
 
+    # Aragorn words the final line differently when a chunk has no tmRNA (e.g. "1 sequence, nothing found"), so the
+    # numbers are taken by pattern, not by column (tiny assemblies: no chunk has a tmRNA)
     for line in final_line_list:
-        cols = line.split()
-        sequences += int(cols[0])
-        tmrna_genes += int(cols[2])
-        no_hit_sequences += int(cols[8])
+        m = re.search(r'(\d+)\s+sequences?', line)
+        n_seq = int(m.group(1)) if m else 0
+        m = re.search(r'(\d+)\s+tmRNA\s+genes?', line)
+        n_genes = int(m.group(1)) if m else 0
+        m = re.search(r'nothing\s+found\s+in\s+(\d+)\s+sequences?', line, re.IGNORECASE)
+        n_no_hit = int(m.group(1)) if m else (n_seq if n_genes == 0 else 0)
+        sequences += n_seq
+        tmrna_genes += n_genes
+        no_hit_sequences += n_no_hit
 
     sensitivity = tmrna_genes / sequences * 100 if sequences > 0 else 0
 
