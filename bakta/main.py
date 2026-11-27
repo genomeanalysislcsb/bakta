@@ -228,7 +228,8 @@ def main():
         # Clean up tmp rRNA database, if set
         if cfg.tmp_db_path:
             for file in Path(cfg.tmp_db_path).iterdir():
-                file.unlink()
+                if file.is_file():  # only the database files copied there, not other (temporary) directories
+                    file.unlink()
 
     ############################################################################
     # ncRNA gene prediction
@@ -251,7 +252,8 @@ def main():
         # Clean up tmp ncRNA database, if set
         if cfg.tmp_db_path:
             for file in Path(cfg.tmp_db_path).iterdir():
-                file.unlink()
+                if file.is_file():  # only the database files copied there, not other (temporary) directories
+                    file.unlink()
 
     ############################################################################
     # ncRNA region prediction
@@ -274,7 +276,8 @@ def main():
         # Clean up tmp ncRNA region database, if set
         if cfg.tmp_db_path:
             for file in Path(cfg.tmp_db_path).iterdir():
-                file.unlink()
+                if file.is_file():  # only the database files copied there, not other (temporary) directories
+                    file.unlink()
 
     ############################################################################
     # CRISPR prediction
